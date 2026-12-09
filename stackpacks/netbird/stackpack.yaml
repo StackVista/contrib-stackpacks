@@ -1,0 +1,16 @@
+name: netbird
+version: "0.1.0"
+schemaVersion: "2.0"
+displayName: NetBird
+categories: [Networking, Kubernetes]
+logoUrl: !resource network.svg
+overviewUrl: !resource overview.md
+configurationUrls:
+  NOT_INSTALLED: !resource configuration.md
+  PROVISIONING: !resource configuration.md
+  WAITING_FOR_DATA: !resource configuration.md
+  INSTALLED: !resource configuration.md
+  DEPROVISIONING: !resource overview.md
+  ERROR: !resource configuration.md
+provision:
+  companionStackPacks: []
