@@ -35,21 +35,21 @@ nodes:
                 plugin:
                   kind: PrometheusTimeSeriesQuery
                   spec:
-                    query: sum(management_grpc_connected_streams_ratio{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",netbird_component="management"} or management_grpc_connected_streams_ratio{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-management"})
+                    query: sum(management_grpc_connected_streams_ratio{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-management"})
                     alias: Management streams
             - kind: TimeSeriesQuery
               spec:
                 plugin:
                   kind: PrometheusTimeSeriesQuery
                   spec:
-                    query: sum(active_peers{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",netbird_component="signal"} or active_peers{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-signal"})
+                    query: sum(active_peers{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-signal"})
                     alias: Signal peers
             - kind: TimeSeriesQuery
               spec:
                 plugin:
                   kind: PrometheusTimeSeriesQuery
                   spec:
-                    query: sum(relay_peers{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",netbird_component="relay"} or relay_peers{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-relay"})
+                    query: sum(relay_peers{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-relay"})
                     alias: Relay peers
             display:
               name: Connected peers
@@ -80,21 +80,21 @@ nodes:
                 plugin:
                   kind: PrometheusTimeSeriesQuery
                   spec:
-                    query: min(up{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",netbird_component="management"} or up{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-management"})
+                    query: min(up{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-management"})
                     alias: Management
             - kind: TimeSeriesQuery
               spec:
                 plugin:
                   kind: PrometheusTimeSeriesQuery
                   spec:
-                    query: min(up{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",netbird_component="signal"} or up{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-signal"})
+                    query: min(up{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-signal"})
                     alias: Signal
             - kind: TimeSeriesQuery
               spec:
                 plugin:
                   kind: PrometheusTimeSeriesQuery
                   spec:
-                    query: min(up{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",netbird_component="relay"} or up{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-relay"})
+                    query: min(up{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-relay"})
                     alias: Relay
             display:
               name: Scrape health (1 = all targets up)
@@ -125,14 +125,14 @@ nodes:
                 plugin:
                   kind: PrometheusTimeSeriesQuery
                   spec:
-                    query: sum(rate(relay_transfer_sent_bytes_total{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",netbird_component="relay"}[5m]) or rate(relay_transfer_sent_bytes_total{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-relay"}[5m]))
+                    query: sum(rate(relay_transfer_sent_bytes_total{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-relay"}[5m]))
                     alias: Sent
             - kind: TimeSeriesQuery
               spec:
                 plugin:
                   kind: PrometheusTimeSeriesQuery
                   spec:
-                    query: sum(rate(relay_transfer_received_bytes_total{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",netbird_component="relay"}[5m]) or rate(relay_transfer_received_bytes_total{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-relay"}[5m]))
+                    query: sum(rate(relay_transfer_received_bytes_total{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-relay"}[5m]))
                     alias: Received
             display:
               name: Relay traffic
@@ -163,7 +163,7 @@ nodes:
                 plugin:
                   kind: PrometheusTimeSeriesQuery
                   spec:
-                    query: sum(increase(relay_peer_reconnections_total{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",netbird_component="relay"}[5m]) or increase(relay_peer_reconnections_total{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-relay"}[5m]))
+                    query: sum(increase(relay_peer_reconnections_total{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-relay"}[5m]))
                     alias: Reconnections
             display:
               name: Relay reconnections in five minutes
@@ -204,7 +204,6 @@ nodes:
               labelName: k8s_cluster_name
               matchers:
               - up{service=~"netbird-(management|signal|relay)"}
-              - up{netbird_component=~"management|signal|relay"}
           sort: alphabetical-asc
           allowMultiple: false
           allowAllValue: false
@@ -218,7 +217,7 @@ nodes:
             kind: MetricPromQL
             spec:
               labelName: k8s_namespace_name
-              expr: up{k8s_cluster_name="${cluster}",netbird_component=~"management|signal|relay"} or up{k8s_cluster_name="${cluster}",service=~"netbird-(management|signal|relay)"}
+              expr: up{k8s_cluster_name="${cluster}",service=~"netbird-(management|signal|relay)"}
           sort: alphabetical-asc
           allowMultiple: false
           allowAllValue: false

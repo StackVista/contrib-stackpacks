@@ -8,16 +8,12 @@ nodes:
       metric:
         query: |-
           min by (k8s_cluster_name, k8s_namespace_name) (
-            max by (k8s_cluster_name, k8s_namespace_name, netbird_component) (
-              max_over_time(up{netbird_component=~"management|signal|relay",k8s_cluster_name!="",k8s_namespace_name!=""}[5m])
-              or label_replace(
-                max_over_time(up{service=~"netbird-(management|signal|relay)",netbird_component="",k8s_cluster_name!="",k8s_namespace_name!=""}[5m]),
-                "netbird_component", "$1", "service", "netbird-(.*)"
-              )
-            ) or on (k8s_cluster_name, k8s_namespace_name, netbird_component)
+            max by (k8s_cluster_name, k8s_namespace_name, service) (
+              max_over_time(up{service=~"netbird-(management|signal|relay)",k8s_cluster_name!="",k8s_namespace_name!=""}[5m])
+            ) or on (k8s_cluster_name, k8s_namespace_name, service)
             (0 * label_replace(
               kube_deployment_spec_replicas{deployment=~"netbird-(management|signal|relay)",k8s_cluster_name!="",k8s_namespace_name!=""} > 0,
-              "netbird_component", "$1", "deployment", "netbird-(.*)"
+              "service", "$1", "deployment", "(.+)"
             ))
           )
         aliasTemplate: Metrics available
@@ -40,19 +36,15 @@ nodes:
       metric:
         query: |-
           sum by (k8s_cluster_name, k8s_namespace_name) (
-            increase(registration_failures_total{netbird_component="signal",k8s_cluster_name!="",k8s_namespace_name!=""}[5m])
-            or increase(registration_failures_total{service="netbird-signal",k8s_cluster_name!="",k8s_namespace_name!=""}[5m])
-            or increase(message_forward_failures_total{type="timeout",netbird_component="signal",k8s_cluster_name!="",k8s_namespace_name!=""}[5m])
+            increase(registration_failures_total{service="netbird-signal",k8s_cluster_name!="",k8s_namespace_name!=""}[5m])
             or increase(message_forward_failures_total{type="timeout",service="netbird-signal",k8s_cluster_name!="",k8s_namespace_name!=""}[5m])
           ) > bool 0
           and on (k8s_cluster_name, k8s_namespace_name)
           (sum by (k8s_cluster_name, k8s_namespace_name) (
-            increase(registration_failures_total{netbird_component="signal",k8s_cluster_name!="",k8s_namespace_name!=""}[5m] offset 5m)
-            or increase(registration_failures_total{service="netbird-signal",k8s_cluster_name!="",k8s_namespace_name!=""}[5m] offset 5m)
-            or increase(message_forward_failures_total{type="timeout",netbird_component="signal",k8s_cluster_name!="",k8s_namespace_name!=""}[5m] offset 5m)
+            increase(registration_failures_total{service="netbird-signal",k8s_cluster_name!="",k8s_namespace_name!=""}[5m] offset 5m)
             or increase(message_forward_failures_total{type="timeout",service="netbird-signal",k8s_cluster_name!="",k8s_namespace_name!=""}[5m] offset 5m)
           ) > 0)
-          or (0 * max by (k8s_cluster_name, k8s_namespace_name) (up{netbird_component="signal",k8s_cluster_name!="",k8s_namespace_name!=""} or up{service="netbird-signal",k8s_cluster_name!="",k8s_namespace_name!=""}))
+          or (0 * max by (k8s_cluster_name, k8s_namespace_name) (up{service="netbird-signal",k8s_cluster_name!="",k8s_namespace_name!=""}))
         aliasTemplate: Sustained signal failures
         unit: short
       comparator: GT

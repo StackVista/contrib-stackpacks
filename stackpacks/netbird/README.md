@@ -17,8 +17,10 @@ Maintainer: @LukaszMarchewka
 
 3. Open **Dashboards → NetBird** and choose the installation. The scrape health chart shows the lowest `up` value among discovered targets for each service.
 
-## Compatibility and removal
+## Tested with
 
-Metric names were checked against the [NetBird v0.82.1 dashboards](https://github.com/netbirdio/netbird/tree/v0.82.1/infrastructure_files/observability/grafana/dashboards). Live compatibility with a SUSE Observability installation has yet to be verified. Combined-server deployments require separate verification of metric names and target labels.
+The StackPack was tested on a live SUSE Observability installation with the split NetBird services on Kubernetes. Metric names were checked against the [NetBird v0.82.1 dashboards](https://github.com/netbirdio/netbird/tree/v0.82.1/infrastructure_files/observability/grafana/dashboards). Combined-server deployments require separate verification of metric names and target labels.
+
+## Removal
 
 Uninstall the NetBird StackPack instance in the SUSE Observability UI. Remove its extra image from Helm values if configured. Keep collectors shared with other integrations.
