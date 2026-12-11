@@ -1,0 +1,84 @@
+nodes:
+  - _type: Monitor
+    identifier: urn:stackpack:netbird:monitor:scrape-unavailable
+    name: NetBird metrics unavailable
+    description: A configured service has no successful scrape in five minutes.
+    function: urn:stackpack:common:monitor-function:threshold
+    arguments:
+      metric:
+        query: |-
+          min by (k8s_cluster_name, k8s_namespace_name) (
+            max by (k8s_cluster_name, k8s_namespace_name, service) (
+              max_over_time(up{service=~"netbird-(management|signal|relay)",k8s_cluster_name!="",k8s_namespace_name!=""}[5m])
+            ) or on (k8s_cluster_name, k8s_namespace_name, service)
+            (0 * label_replace(
+              kube_deployment_spec_replicas{deployment=~"netbird-(management|signal|relay)",k8s_cluster_name!="",k8s_namespace_name!=""} > 0,
+              "service", "$1", "deployment", "(.+)"
+            ))
+          )
+        aliasTemplate: Metrics available
+        unit: short
+      comparator: LT
+      threshold: 1.0
+      failureState: DEVIATING
+      urnTemplate: urn:kubernetes:/${k8s_cluster_name}:namespace/${k8s_namespace_name}
+      titleTemplate: NetBird metrics unavailable
+    tags: [netbird, telemetry]
+    intervalSeconds: 60
+    status: ENABLED
+    remediationHint: !include remediation-hints/scrape.md.hbs
+  - _type: Monitor
+    identifier: urn:stackpack:netbird:monitor:signal-errors
+    name: NetBird sustained signal errors
+    description: Peer registration failures or message forwarding timeouts increased in both of the last two five-minute windows.
+    function: urn:stackpack:common:monitor-function:threshold
+    arguments:
+      metric:
+        query: |-
+          sum by (k8s_cluster_name, k8s_namespace_name) (
+            increase(registration_failures_total{service="netbird-signal",k8s_cluster_name!="",k8s_namespace_name!=""}[5m])
+            or increase(message_forward_failures_total{type="timeout",service="netbird-signal",k8s_cluster_name!="",k8s_namespace_name!=""}[5m])
+          ) > bool 0
+          and on (k8s_cluster_name, k8s_namespace_name)
+          (sum by (k8s_cluster_name, k8s_namespace_name) (
+            increase(registration_failures_total{service="netbird-signal",k8s_cluster_name!="",k8s_namespace_name!=""}[5m] offset 5m)
+            or increase(message_forward_failures_total{type="timeout",service="netbird-signal",k8s_cluster_name!="",k8s_namespace_name!=""}[5m] offset 5m)
+          ) > 0)
+          or (0 * max by (k8s_cluster_name, k8s_namespace_name) (up{service="netbird-signal",k8s_cluster_name!="",k8s_namespace_name!=""}))
+        aliasTemplate: Sustained signal failures
+        unit: short
+      comparator: GT
+      threshold: 0.0
+      failureState: DEVIATING
+      urnTemplate: urn:kubernetes:/${k8s_cluster_name}:namespace/${k8s_namespace_name}
+      titleTemplate: Signal errors persisted across two windows
+    tags: [netbird, signal]
+    intervalSeconds: 60
+    status: ENABLED
+    remediationHint: !include remediation-hints/signal.md.hbs
+  - _type: Monitor
+    identifier: urn:stackpack:netbird:monitor:pod-scrape-unavailable
+    name: NetBird pod metrics unavailable
+    description: All observed scrapes for this pod failed during the last five minutes.
+    function: urn:stackpack:common:monitor-function:threshold
+    arguments:
+      metric:
+        query: |-
+          max by (k8s_cluster_name, k8s_namespace_name, k8s_pod_name) (
+            max_over_time(up{service=~"netbird-(management|signal|relay)",k8s_cluster_name!="",k8s_namespace_name!="",k8s_pod_name!=""}[5m])
+            or label_replace(label_replace(
+              max_over_time(up{service=~"netbird-(management|signal|relay)",k8s_cluster_name!="",namespace!="",pod!=""}[5m]),
+              "k8s_namespace_name", "$1", "namespace", "(.+)"),
+              "k8s_pod_name", "$1", "pod", "(.+)")
+          )
+        aliasTemplate: Metrics available
+        unit: short
+      comparator: LT
+      threshold: 1.0
+      failureState: DEVIATING
+      urnTemplate: urn:kubernetes:/${k8s_cluster_name}:${k8s_namespace_name}:pod/${k8s_pod_name}
+      titleTemplate: NetBird pod metrics unavailable
+    tags: [netbird, telemetry]
+    intervalSeconds: 60
+    status: ENABLED
+    remediationHint: !include remediation-hints/scrape.md.hbs

@@ -1,0 +1,3 @@
+Open a Signal pod in the affected namespace and select **Metrics → NetBird → Signal failures in five minutes**. Compare registration failures with forwarding failures over the ten minutes covered by the alert.
+
+To isolate forwarding timeouts, graph `increase(message_forward_failures_total{type="timeout"}[5m])` in Metrics Explorer for the affected cluster and namespace. Check the Signal pod logs during the windows with errors.

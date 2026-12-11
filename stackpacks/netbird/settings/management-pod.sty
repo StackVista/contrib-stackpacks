@@ -1,0 +1,49 @@
+nodes:
+  - _type: ComponentPresentation
+    identifier: urn:stackpack:netbird:component-presentation:management-pod
+    name: NetBird management pod
+    binding:
+      _type: ComponentPresentationQueryBinding
+      query: type IN ("pod") and label IN ("app.kubernetes.io/name:netbird-management")
+    rank:
+      specificity: 10
+    presentation:
+      metricPerspective:
+        tabs:
+          - tabId: netbird
+            title: NetBird
+            order: 100
+            sections:
+              - sectionId: management
+                title: NetBird management
+                order: 100
+                metrics:
+                  - metricId: netbird-management-scrape
+                  - metricId: netbird-management-streams
+    metrics:
+      - metricId: netbird-management-scrape
+        name: Metrics scrape availability
+        description: Metrics scrape availability for this management pod.
+        metricQueries:
+          - expression: |-
+              max(
+                up{k8s_cluster_name="${tags.singleValue('cluster-name')}",k8s_namespace_name="${tags.singleValue('namespace')}",k8s_pod_name="${name}",service="netbird-management"}
+                or up{k8s_cluster_name="${tags.singleValue('cluster-name')}",namespace="${tags.singleValue('namespace')}",pod="${name}",service="netbird-management"}
+              )
+            alias: Available
+        chart:
+          _type: TimeSeriesChart
+          unit: short
+      - metricId: netbird-management-streams
+        name: Connected management streams
+        description: Connected management streams for this management pod.
+        metricQueries:
+          - expression: |-
+              sum(
+                management_grpc_connected_streams_ratio{k8s_cluster_name="${tags.singleValue('cluster-name')}",k8s_namespace_name="${tags.singleValue('namespace')}",k8s_pod_name="${name}",service="netbird-management"}
+                or management_grpc_connected_streams_ratio{k8s_cluster_name="${tags.singleValue('cluster-name')}",namespace="${tags.singleValue('namespace')}",pod="${name}",service="netbird-management"}
+              )
+            alias: Streams
+        chart:
+          _type: TimeSeriesChart
+          unit: short

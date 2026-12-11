@@ -1,0 +1,69 @@
+nodes:
+  - _type: ComponentPresentation
+    identifier: urn:stackpack:netbird:component-presentation:relay-pod
+    name: NetBird relay pod
+    binding:
+      _type: ComponentPresentationQueryBinding
+      query: type IN ("pod") and label IN ("app.kubernetes.io/name:netbird-relay")
+    rank:
+      specificity: 10
+    presentation:
+      metricPerspective:
+        tabs:
+          - tabId: netbird
+            title: NetBird
+            order: 100
+            sections:
+              - sectionId: relay
+                title: NetBird relay
+                order: 100
+                metrics:
+                  - metricId: netbird-relay-scrape
+                  - metricId: netbird-relay-peers
+                  - metricId: netbird-relay-traffic
+    metrics:
+      - metricId: netbird-relay-scrape
+        name: Metrics scrape availability
+        description: Metrics scrape availability for this relay pod.
+        metricQueries:
+          - expression: |-
+              max(
+                up{k8s_cluster_name="${tags.singleValue('cluster-name')}",k8s_namespace_name="${tags.singleValue('namespace')}",k8s_pod_name="${name}",service="netbird-relay"}
+                or up{k8s_cluster_name="${tags.singleValue('cluster-name')}",namespace="${tags.singleValue('namespace')}",pod="${name}",service="netbird-relay"}
+              )
+            alias: Available
+        chart:
+          _type: TimeSeriesChart
+          unit: short
+      - metricId: netbird-relay-peers
+        name: Connected relay peers
+        description: Connected relay peers for this relay pod.
+        metricQueries:
+          - expression: |-
+              sum(
+                relay_peers{k8s_cluster_name="${tags.singleValue('cluster-name')}",k8s_namespace_name="${tags.singleValue('namespace')}",k8s_pod_name="${name}",service="netbird-relay"}
+                or relay_peers{k8s_cluster_name="${tags.singleValue('cluster-name')}",namespace="${tags.singleValue('namespace')}",pod="${name}",service="netbird-relay"}
+              )
+            alias: Peers
+        chart:
+          _type: TimeSeriesChart
+          unit: short
+      - metricId: netbird-relay-traffic
+        name: Relay throughput
+        description: Relay throughput for this relay pod.
+        metricQueries:
+          - expression: |-
+              sum(
+                rate(relay_transfer_sent_bytes_total{k8s_cluster_name="${tags.singleValue('cluster-name')}",k8s_namespace_name="${tags.singleValue('namespace')}",k8s_pod_name="${name}",service="netbird-relay"}[5m])
+                or rate(relay_transfer_sent_bytes_total{k8s_cluster_name="${tags.singleValue('cluster-name')}",namespace="${tags.singleValue('namespace')}",pod="${name}",service="netbird-relay"}[5m])
+              )
+            alias: Sent
+          - expression: |-
+              sum(
+                rate(relay_transfer_received_bytes_total{k8s_cluster_name="${tags.singleValue('cluster-name')}",k8s_namespace_name="${tags.singleValue('namespace')}",k8s_pod_name="${name}",service="netbird-relay"}[5m])
+                or rate(relay_transfer_received_bytes_total{k8s_cluster_name="${tags.singleValue('cluster-name')}",namespace="${tags.singleValue('namespace')}",pod="${name}",service="netbird-relay"}[5m])
+              )
+            alias: Received
+        chart:
+          _type: TimeSeriesChart
+          unit: bytes/sec(IEC)

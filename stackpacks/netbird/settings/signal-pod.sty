@@ -1,0 +1,69 @@
+nodes:
+  - _type: ComponentPresentation
+    identifier: urn:stackpack:netbird:component-presentation:signal-pod
+    name: NetBird signal pod
+    binding:
+      _type: ComponentPresentationQueryBinding
+      query: type IN ("pod") and label IN ("app.kubernetes.io/name:netbird-signal")
+    rank:
+      specificity: 10
+    presentation:
+      metricPerspective:
+        tabs:
+          - tabId: netbird
+            title: NetBird
+            order: 100
+            sections:
+              - sectionId: signal
+                title: NetBird signal
+                order: 100
+                metrics:
+                  - metricId: netbird-signal-scrape
+                  - metricId: netbird-signal-peers
+                  - metricId: netbird-signal-errors
+    metrics:
+      - metricId: netbird-signal-scrape
+        name: Metrics scrape availability
+        description: Metrics scrape availability for this signal pod.
+        metricQueries:
+          - expression: |-
+              max(
+                up{k8s_cluster_name="${tags.singleValue('cluster-name')}",k8s_namespace_name="${tags.singleValue('namespace')}",k8s_pod_name="${name}",service="netbird-signal"}
+                or up{k8s_cluster_name="${tags.singleValue('cluster-name')}",namespace="${tags.singleValue('namespace')}",pod="${name}",service="netbird-signal"}
+              )
+            alias: Available
+        chart:
+          _type: TimeSeriesChart
+          unit: short
+      - metricId: netbird-signal-peers
+        name: Connected signal peers
+        description: Connected signal peers for this signal pod.
+        metricQueries:
+          - expression: |-
+              sum(
+                active_peers{k8s_cluster_name="${tags.singleValue('cluster-name')}",k8s_namespace_name="${tags.singleValue('namespace')}",k8s_pod_name="${name}",service="netbird-signal"}
+                or active_peers{k8s_cluster_name="${tags.singleValue('cluster-name')}",namespace="${tags.singleValue('namespace')}",pod="${name}",service="netbird-signal"}
+              )
+            alias: Peers
+        chart:
+          _type: TimeSeriesChart
+          unit: short
+      - metricId: netbird-signal-errors
+        name: Signal failures in five minutes
+        description: Signal failures in five minutes for this signal pod.
+        metricQueries:
+          - expression: |-
+              sum(
+                increase(registration_failures_total{k8s_cluster_name="${tags.singleValue('cluster-name')}",k8s_namespace_name="${tags.singleValue('namespace')}",k8s_pod_name="${name}",service="netbird-signal"}[5m])
+                or increase(registration_failures_total{k8s_cluster_name="${tags.singleValue('cluster-name')}",namespace="${tags.singleValue('namespace')}",pod="${name}",service="netbird-signal"}[5m])
+              )
+            alias: Registration failures
+          - expression: |-
+              sum(
+                increase(message_forward_failures_total{k8s_cluster_name="${tags.singleValue('cluster-name')}",k8s_namespace_name="${tags.singleValue('namespace')}",k8s_pod_name="${name}",service="netbird-signal"}[5m])
+                or increase(message_forward_failures_total{k8s_cluster_name="${tags.singleValue('cluster-name')}",namespace="${tags.singleValue('namespace')}",pod="${name}",service="netbird-signal"}[5m])
+              )
+            alias: Forwarding failures
+        chart:
+          _type: TimeSeriesChart
+          unit: short

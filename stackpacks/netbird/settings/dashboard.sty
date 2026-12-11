@@ -1,0 +1,226 @@
+nodes:
+- _type: Dashboard
+  identifier: urn:stackpack:netbird:dashboard:overview
+  name: NetBird
+  description: Peer connectivity, scrape health and relay traffic for one installation.
+  dashboard:
+    metadata:
+      project: '{"saveVariables":false}'
+    spec:
+      panels:
+        peers:
+          spec:
+            plugin:
+              kind: TimeSeriesChart
+              spec:
+                yAxis:
+                  show: true
+                  format:
+                    unit: short
+                    decimalPlaces: 0
+                legend:
+                  show: true
+                  position: bottom
+                  mode: list
+                  values: []
+                thresholds:
+                  mode: absolute
+                  steps: []
+                visual:
+                  connectNulls: false
+            links: []
+            queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: sum(management_grpc_connected_streams_ratio{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-management"})
+                    alias: Management streams
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: sum(active_peers{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-signal"})
+                    alias: Signal peers
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: sum(relay_peers{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-relay"})
+                    alias: Relay peers
+            display:
+              name: Connected peers
+        scrape:
+          spec:
+            plugin:
+              kind: TimeSeriesChart
+              spec:
+                yAxis:
+                  show: true
+                  format:
+                    unit: short
+                    decimalPlaces: 0
+                legend:
+                  show: true
+                  position: bottom
+                  mode: list
+                  values: []
+                thresholds:
+                  mode: absolute
+                  steps: []
+                visual:
+                  connectNulls: false
+            links: []
+            queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: min(up{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-management"})
+                    alias: Management
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: min(up{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-signal"})
+                    alias: Signal
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: min(up{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-relay"})
+                    alias: Relay
+            display:
+              name: Scrape health (1 = all targets up)
+        traffic:
+          spec:
+            plugin:
+              kind: TimeSeriesChart
+              spec:
+                yAxis:
+                  show: true
+                  format:
+                    unit: bytes/sec(IEC)
+                    decimalPlaces: 1
+                legend:
+                  show: true
+                  position: bottom
+                  mode: list
+                  values: []
+                thresholds:
+                  mode: absolute
+                  steps: []
+                visual:
+                  connectNulls: false
+            links: []
+            queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: sum(rate(relay_transfer_sent_bytes_total{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-relay"}[5m]))
+                    alias: Sent
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: sum(rate(relay_transfer_received_bytes_total{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-relay"}[5m]))
+                    alias: Received
+            display:
+              name: Relay traffic
+        reconnects:
+          spec:
+            plugin:
+              kind: TimeSeriesChart
+              spec:
+                yAxis:
+                  show: true
+                  format:
+                    unit: short
+                    decimalPlaces: 0
+                legend:
+                  show: true
+                  position: bottom
+                  mode: list
+                  values: []
+                thresholds:
+                  mode: absolute
+                  steps: []
+                visual:
+                  connectNulls: false
+            links: []
+            queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: sum(increase(relay_peer_reconnections_total{k8s_cluster_name="${cluster}",k8s_namespace_name="${namespace}",service="netbird-relay"}[5m]))
+                    alias: Reconnections
+            display:
+              name: Relay reconnections in five minutes
+      layouts:
+      - kind: Grid
+        spec:
+          items:
+          - x: 0
+            y: 0
+            width: 12
+            height: 2
+            content:
+              $ref: '#/spec/panels/peers'
+          - x: 12
+            y: 0
+            width: 12
+            height: 2
+            content:
+              $ref: '#/spec/panels/scrape'
+          - x: 0
+            y: 2
+            width: 12
+            height: 2
+            content:
+              $ref: '#/spec/panels/traffic'
+          - x: 12
+            y: 2
+            width: 12
+            height: 2
+            content:
+              $ref: '#/spec/panels/reconnects'
+      variables:
+      - kind: ListVariable
+        spec:
+          plugin:
+            kind: MetricLabelValues
+            spec:
+              labelName: k8s_cluster_name
+              matchers:
+              - up{service=~"netbird-(management|signal|relay)"}
+          sort: alphabetical-asc
+          allowMultiple: false
+          allowAllValue: false
+          name: cluster
+          display:
+            name: Cluster
+            description: Kubernetes cluster
+      - kind: ListVariable
+        spec:
+          plugin:
+            kind: MetricPromQL
+            spec:
+              labelName: k8s_namespace_name
+              expr: up{k8s_cluster_name="${cluster}",service=~"netbird-(management|signal|relay)"}
+          sort: alphabetical-asc
+          allowMultiple: false
+          allowAllValue: false
+          name: namespace
+          display:
+            name: Namespace
