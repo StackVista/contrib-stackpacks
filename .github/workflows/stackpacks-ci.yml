@@ -293,3 +293,33 @@ jobs:
             echo "Published Quay image is not anonymously accessible: ${IMAGE}:${TAG}" >&2
             exit 1
           fi
+
+  ci-success:
+    name: ci-success
+    if: ${{ always() }}
+    needs:
+      - zizmor
+      - discover-stackpacks
+      - package
+      - build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify CI result
+        env:
+          NEEDS_FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+          NEEDS_RESULTS: ${{ toJSON(needs.*.result) }}
+          IMAGE_RESULTS: >-
+            build=${{ needs.build.result }}
+        run: |
+          if [[ "${NEEDS_FAILED}" == "true" ]]; then
+            echo "CI failed: ${NEEDS_RESULTS}" >&2
+            exit 1
+          fi
+          for result in ${IMAGE_RESULTS}; do
+            if [[ "${result#*=}" != "success" ]]; then
+              echo "Image build did not succeed: ${result}" >&2
+              exit 1
+            fi
+          done
+          echo "CI succeeded"
