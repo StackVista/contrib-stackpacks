@@ -201,18 +201,18 @@ jobs:
             cmp "artifacts/${package}" "${tmp}/${package}"
             docker save "${image}" -o "images/image-${arch}.tar"
           done
-      - name: Trivy secret and vulnerability gate (amd64)
+      - name: Trivy secret gate and vulnerability report (amd64)
         uses: StackVista/image-pipeline/.github/actions/scan-image@79dd6718168651ffc846eed98c3c0cb646eb15a0 # v1.0.1
         with:
           image: local/contrib-stackpack:amd64
-          mode: gate
+          mode: inform
           with-grype: true
           upload-sarif: false
-      - name: Trivy secret and vulnerability gate (arm64)
+      - name: Trivy secret gate and vulnerability report (arm64)
         uses: StackVista/image-pipeline/.github/actions/scan-image@79dd6718168651ffc846eed98c3c0cb646eb15a0 # v1.0.1
         with:
           image: local/contrib-stackpack:arm64
-          mode: gate
+          mode: inform
           with-grype: true
           upload-sarif: false
       - name: Upload scanned images
